@@ -42,7 +42,22 @@ const data = [
 // Optional configuration
 const config = {
   group: ['Country'], // Array of keys to group the data by
-  tableClass: 'bold-table'
+  tableClass: 'bold-table', // Legacy shortcut for adding classes to the table
+  classNames: {
+    table: 'data-table',
+    thead: 'data-table-head',
+    tbody: 'data-table-body',
+    headerRow: 'data-table-header-row',
+    headerCell: 'data-table-header-cell',
+    bodyRow: 'data-table-row',
+    bodyCell: 'data-table-cell',
+  },
+  ids: {
+    table: 'people-table',
+    headerCell: (key, columnIndex) => `people-heading-${columnIndex}-${key}`,
+    bodyRow: rowIndex => `people-row-${rowIndex}`,
+    bodyCell: (value, rowIndex, columnIndex, key) => `people-cell-${rowIndex}-${columnIndex}-${key}`,
+  },
 };
 
 // Render the data as an HTML table
@@ -73,7 +88,21 @@ Take a look at the [Demo](https://lucajung.github.io/json2table/)
 - `data` (Array<TableItem>): An array of objects, where each object represents a row in the table.
 - `config` (Config) [Optional]: An optional configuration object for customizing the rendering. It supports the following properties:
   - `group` (Array<string>): An array of keys by which to group the table rows.
-  - `tableClass` (string): Specifies the name of the table class
+  - `tableClass` (string): Legacy shortcut for adding classes to the table element.
+  - `classNames` (object): Adds class names to generated elements. Supported keys are `table`, `thead`, `tbody`, `headerRow`, `headerCell`, `bodyRow`, and `bodyCell`.
+  - `ids` (object): Adds ids to generated elements. Supported keys are `table`, `thead`, `tbody`, `headerRow`, `headerCell`, `bodyRow`, and `bodyCell`.
+
+For repeated elements, `headerCell`, `bodyRow`, and `bodyCell` can also be functions:
+
+```javascript
+const config = {
+  ids: {
+    headerCell: (key, columnIndex) => `heading-${columnIndex}-${key}`,
+    bodyRow: rowIndex => `row-${rowIndex}`,
+    bodyCell: (value, rowIndex, columnIndex, key) => `cell-${rowIndex}-${columnIndex}-${key}`,
+  }
+};
+```
 
 **Returns:**
 
