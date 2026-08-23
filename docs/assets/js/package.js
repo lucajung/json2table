@@ -12,14 +12,17 @@
      * @returns The HTMLTableElement representing the rendered table.
      */
     function render(data, config = {}) {
+        var _a, _b;
         const keys = new Set();
         data.forEach(tableItem => {
             Object.keys(tableItem).forEach(key => keys.add(key));
         });
         const computedData = reformat(data, Array.from(keys));
         const groupingKeys = [];
-        const classNames = {
+        const attributes = {
             tableClass: '',
+            classNames: (_a = config.classNames) !== null && _a !== void 0 ? _a : {},
+            ids: (_b = config.ids) !== null && _b !== void 0 ? _b : {},
         };
         if (config.hasOwnProperty('group') && config.group !== undefined) {
             const availableKeys = Array.from(keys);
@@ -31,10 +34,10 @@
             sortByGroups(computedData, groupingKeys);
         }
         if (config.hasOwnProperty('tableClass') && config.tableClass !== undefined) {
-            classNames.tableClass = config.tableClass;
+            attributes.tableClass = config.tableClass;
         }
         const header = getHeader(computedData);
-        return createHTMLTable(computedData, header, groupingKeys, classNames);
+        return createHTMLTable(computedData, header, groupingKeys, attributes);
     }
     /**
      * Gets the header labels for the computed data.
@@ -61,24 +64,38 @@
     * @param keys - An array of strings representing the header labels for the table.
     * @returns The HTMLTableElement representing the rendered table.
     */
-    function createHTMLTable(data, keys, groupingKeys, classNames) {
+    function createHTMLTable(data, keys, groupingKeys, attributes) {
         const table = document.createElement('table');
-        classNames.tableClass.split(/\s+/).filter(Boolean).forEach(className => table.classList.add(className));
+        addClassNames(table, attributes.tableClass);
+        addClassNames(table, attributes.classNames.table);
+        setId(table, attributes.ids.table);
         const thead = document.createElement('thead');
+        addClassNames(thead, attributes.classNames.thead);
+        setId(thead, attributes.ids.thead);
         const tbody = document.createElement('tbody');
+        addClassNames(tbody, attributes.classNames.tbody);
+        setId(tbody, attributes.ids.tbody);
         table.appendChild(thead);
         table.appendChild(tbody);
         const tr = document.createElement('tr');
-        keys.forEach(key => {
+        addClassNames(tr, attributes.classNames.headerRow);
+        setId(tr, attributes.ids.headerRow);
+        keys.forEach((key, columnIndex) => {
             const th = document.createElement('th');
+            addClassNames(th, resolveHeaderCellAttribute(attributes.classNames.headerCell, key, columnIndex));
+            setId(th, resolveHeaderCellAttribute(attributes.ids.headerCell, key, columnIndex));
             th.appendChild(document.createTextNode(key));
             tr.appendChild(th);
         });
         thead.appendChild(tr);
-        calculateRowSpan(data, groupingKeys).forEach(row => {
+        calculateRowSpan(data, groupingKeys).forEach((row, rowIndex) => {
             const trBody = document.createElement('tr');
+            addClassNames(trBody, resolveBodyRowAttribute(attributes.classNames.bodyRow, rowIndex));
+            setId(trBody, resolveBodyRowAttribute(attributes.ids.bodyRow, rowIndex));
             row.forEach(value => {
                 const td = document.createElement('td');
+                addClassNames(td, resolveBodyCellAttribute(attributes.classNames.bodyCell, value.value, rowIndex, value.columnIndex, value.key));
+                setId(td, resolveBodyCellAttribute(attributes.ids.bodyCell, value.value, rowIndex, value.columnIndex, value.key));
                 td.appendChild(document.createTextNode(value.value));
                 td.rowSpan = value.rowSpan;
                 trBody.appendChild(td);
@@ -86,6 +103,32 @@
             tbody.appendChild(trBody);
         });
         return table;
+    }
+    function addClassNames(element, classNames) {
+        classNames === null || classNames === void 0 ? void 0 : classNames.split(/\s+/).filter(Boolean).forEach(className => element.classList.add(className));
+    }
+    function setId(element, id) {
+        if (id !== undefined && id !== '') {
+            element.id = id;
+        }
+    }
+    function resolveHeaderCellAttribute(attribute, key, columnIndex) {
+        if (typeof attribute === 'function') {
+            return attribute(key, columnIndex);
+        }
+        return attribute;
+    }
+    function resolveBodyRowAttribute(attribute, rowIndex) {
+        if (typeof attribute === 'function') {
+            return attribute(rowIndex);
+        }
+        return attribute;
+    }
+    function resolveBodyCellAttribute(attribute, value, rowIndex, columnIndex, key) {
+        if (typeof attribute === 'function') {
+            return attribute(value, rowIndex, columnIndex, key);
+        }
+        return attribute;
     }
     /**
      * Reformats the original data into an array of ComputedTableItem objects based on provided keys.
@@ -154,14 +197,14 @@
                 const currentValue = data[k].values[i];
                 const nextValue = data[k - 1].values[i];
                 if (currentValue !== nextValue || addWithoutRowSpan || !hasSameParentGroup(data[k], data[k - 1], keys, groupingIndex)) {
-                    result[k].push({ value: currentValue, rowSpan: rowSpan });
+                    result[k].push({ value: currentValue, rowSpan: rowSpan, key: data[k].keys[i], columnIndex: i });
                     rowSpan = 1;
                 }
                 else {
                     rowSpan++;
                 }
             }
-            result[0].push({ value: data[0].values[i], rowSpan: rowSpan });
+            result[0].push({ value: data[0].values[i], rowSpan: rowSpan, key: data[0].keys[i], columnIndex: i });
         }
         return result;
     }
