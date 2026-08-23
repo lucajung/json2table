@@ -1,3 +1,3 @@
 export type TableItem = {
-    [key: string]: string;
+    [key: string]: unknown;
 }

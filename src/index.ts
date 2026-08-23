@@ -17,19 +17,20 @@ export function render(data: Array<TableItem>, config: Config = {}): HTMLTableEl
         Object.keys(tableItem).forEach(key => keys.add(key));
     });
 
-    let computedData = reformat(data, Array.from(keys));
+    const computedData = reformat(data, Array.from(keys));
     const groupingKeys: Array<string> = [];
     const classNames: ClassNames = {
         tableClass: '',
-    }
+    };
 
     if (config.hasOwnProperty('group') && config.group !== undefined) {
-        const group = config.group;
-        for (let i = 0; i < group.length; i++) {
-            const element = group[i];
-            groupBy(computedData, element);
-            groupingKeys.push(element);
-        }
+        const availableKeys = Array.from(keys);
+        config.group.forEach(key => {
+            if (availableKeys.indexOf(key) !== -1 && groupingKeys.indexOf(key) === -1) {
+                groupingKeys.push(key);
+            }
+        });
+        sortByGroups(computedData, groupingKeys);
     }
 
     if (config.hasOwnProperty('tableClass') && config.tableClass !== undefined) {
@@ -49,6 +50,10 @@ export function render(data: Array<TableItem>, config: Config = {}): HTMLTableEl
  */
 function getHeader(data: Array<ComputedTableItem>): Array<string> {
     const header: Array<string> = [];
+    if (data.length === 0) {
+        return header;
+    }
+
     data[0].keys.forEach(key => {
         if (header.indexOf(key) === -1) {
             header.push(key);
@@ -66,7 +71,7 @@ function getHeader(data: Array<ComputedTableItem>): Array<string> {
 */
 function createHTMLTable(data: Array<ComputedTableItem>, keys: Array<string>, groupingKeys: Array<string>, classNames: ClassNames): HTMLTableElement {
     const table = document.createElement('table');
-    classNames.tableClass.split(' ').forEach(className => table.classList.add(className));
+    classNames.tableClass.split(/\s+/).filter(Boolean).forEach(className => table.classList.add(className));
     const thead = document.createElement('thead');
     const tbody = document.createElement('tbody');
     table.appendChild(thead);
@@ -106,59 +111,74 @@ function reformat(data: Array<TableItem>, keys: Array<string>): Array<ComputedTa
     data.forEach(tableItem => {
         result.push({
             keys: keys,
-            values: keys.map(x => tableItem.hasOwnProperty(x) ? tableItem[x] : ''),
+            values: keys.map(key => Object.prototype.hasOwnProperty.call(tableItem, key) ? formatValue(tableItem[key]) : ''),
         });
     });
     return result;
 }
 
 /**
- * Groups the computed data based on a given key and layer.
+ * Formats JSON values for insertion into text nodes.
+ *
+ * @param value - The value to format.
+ * @returns A string representation of the provided value.
+ */
+function formatValue(value: unknown): string {
+    if (value === null || value === undefined) {
+        return '';
+    }
+
+    if (typeof value === 'object') {
+        return JSON.stringify(value);
+    }
+
+    return String(value);
+}
+
+/**
+ * Sorts the computed data in-place based on the configured group keys.
  *
  * @param data - An array of ComputedTableItem objects representing the computed data for the table.
- * @param key - The key by which to group the data.
+ * @param keys - The keys by which to group the data.
  */
-function groupBy(data: Array<ComputedTableItem>, key: string) {
-    const index = data[0].keys.indexOf(key);
-    const prev_index = index - 1;
-    const sortingIntervals: Array<[number, number]> = [];
-    let start = 0;
-    let currentItem: null | string = null;
-    if (prev_index >= 0) {
-        data.forEach((computedTableItem, i) => {
-            if (currentItem == null) {
-                currentItem = computedTableItem.values[prev_index];
+function sortByGroups(data: Array<ComputedTableItem>, keys: Array<string>): void {
+    const indexes = keys.map(key => data[0]?.keys.indexOf(key) ?? -1).filter(index => index !== -1);
+
+    data.sort((a, b) => {
+        for (const index of indexes) {
+            const first = a.values[index].toLocaleLowerCase();
+            const second = b.values[index].toLocaleLowerCase();
+
+            if (first < second) {
+                return -1;
             }
-            else if (currentItem !== computedTableItem.values[prev_index]) {
-                sortingIntervals.push([start, i]);
-                start = i + 1;
-                currentItem = computedTableItem.values[prev_index];
+
+            if (first > second) {
+                return 1;
             }
-        });
-    }
-    else {
-        sortingIntervals.push([0, data.length]);
-    }
-    sortingIntervals.forEach(interval => {
-        data = data.slice(interval[0], interval[1]).sort((a, b) => {
-            const first = a.values[index].toLowerCase();
-            const second = b.values[index].toLowerCase();
-            return (first < second) ? -1 : (first > second) ? 1 : 0;
-        }).concat(data.slice(interval[1], data.length));
+        }
+
+        return 0;
     });
 }
 
-function calculateRowSpan(data: Array<ComputedTableItem>, keys: Array<string>): Array<Array<{value: string, rowSpan: number}>>{
-    const result: Array<Array<{value: string, rowSpan: number}>> = data.map(x => []);
+function calculateRowSpan(data: Array<ComputedTableItem>, keys: Array<string>): Array<Array<{value: string, rowSpan: number}>> {
+    const result: Array<Array<{value: string, rowSpan: number}>> = data.map(() => []);
+
+    if (data.length === 0) {
+        return result;
+    }
 
     for (let i = 0; i < data[0].keys.length; i++) {
-        const addWithoutRowSpan = keys.indexOf(data[0].keys[i]) === -1;
-        
+        const groupingIndex = keys.indexOf(data[0].keys[i]);
+        const addWithoutRowSpan = groupingIndex === -1;
         let rowSpan = 1;
+
         for (let k = data.length - 1; k > 0; k--) {
             const currentValue = data[k].values[i];
             const nextValue = data[k - 1].values[i];
-            if(currentValue !== nextValue || k === 0 || addWithoutRowSpan){
+
+            if (currentValue !== nextValue || addWithoutRowSpan || !hasSameParentGroup(data[k], data[k - 1], keys, groupingIndex)) {
                 result[k].push({value: currentValue, rowSpan: rowSpan});
                 rowSpan = 1;
             }
@@ -170,4 +190,16 @@ function calculateRowSpan(data: Array<ComputedTableItem>, keys: Array<string>): 
     }
 
     return result;
+}
+
+function hasSameParentGroup(currentItem: ComputedTableItem, nextItem: ComputedTableItem, keys: Array<string>, groupingIndex: number): boolean {
+    for (let i = 0; i < groupingIndex; i++) {
+        const keyIndex = currentItem.keys.indexOf(keys[i]);
+
+        if (keyIndex !== -1 && currentItem.values[keyIndex] !== nextItem.values[keyIndex]) {
+            return false;
+        }
+    }
+
+    return true;
 }
