@@ -1,8 +1,59 @@
 body {
     display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
     justify-content: space-around;
+    margin: 24px;
+    font-family: Arial, sans-serif;
+}
+
+section {
+    max-width: 440px;
+}
+
+h2 {
+    font-size: 18px;
+    margin: 0 0 12px;
 }
 
 table, th, td {
     border: 1px solid black;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 6px 8px;
+}
+
+#people-demo-table {
+    border: 2px solid #315f72;
+    box-shadow: 0 2px 10px rgba(49, 95, 114, 0.16);
+}
+
+.custom-demo-table th,
+.custom-demo-table td {
+    border-color: #8fb4c3;
+}
+
+.custom-demo-head {
+    background: #315f72;
+    color: white;
+}
+
+.custom-demo-header-cell {
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.custom-demo-row-even {
+    background: #eef7f4;
+}
+
+.custom-demo-row-odd {
+    background: #f8fbfc;
+}
+
+.custom-demo-country-cell {
+    color: #1e5668;
+    font-weight: 700;
 }

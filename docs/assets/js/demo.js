@@ -15,7 +15,31 @@ const config = {
     group: ['Country'],
 };
 
+const customAttributesConfig = {
+    group: ['Country'],
+    tableClass: 'legacy-demo-table',
+    classNames: {
+        table: 'custom-demo-table',
+        thead: 'custom-demo-head',
+        tbody: 'custom-demo-body',
+        headerRow: 'custom-demo-header-row',
+        headerCell: 'custom-demo-header-cell',
+        bodyRow: rowIndex => rowIndex % 2 === 0 ? 'custom-demo-row custom-demo-row-even' : 'custom-demo-row custom-demo-row-odd',
+        bodyCell: (_value, _rowIndex, _columnIndex, key) => key === 'Country' ? 'custom-demo-country-cell' : 'custom-demo-cell',
+    },
+    ids: {
+        table: 'people-demo-table',
+        thead: 'people-demo-table-head',
+        tbody: 'people-demo-table-body',
+        headerRow: 'people-demo-header-row',
+        headerCell: (key, columnIndex) => `people-demo-heading-${columnIndex}-${key.toLowerCase()}`,
+        bodyRow: rowIndex => `people-demo-row-${rowIndex}`,
+        bodyCell: (_value, rowIndex, columnIndex, key) => `people-demo-cell-${rowIndex}-${columnIndex}-${key.toLowerCase()}`,
+    },
+};
+
 document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("table-normal").appendChild(render(data, {}));
     document.getElementById("table-grouped").appendChild(render(data, config));
+    document.getElementById("table-custom-attributes").appendChild(render(data, customAttributesConfig));
 });
