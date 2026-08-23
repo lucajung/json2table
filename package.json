@@ -21,6 +21,7 @@
     "build": "npm run clean && npm run build:esm && npm run build:cjs",
     "build:esm": "tsc -p ./configs/tsconfig.esm.json && mv dist/esm/index.js dist/esm/index.mjs",
     "build:cjs": "tsc -p ./configs/tsconfig.cjs.json",
+    "build:docs": "npm run build && node scripts/build-docs.js",
     "prepack": "npm run build",
     "test": "npm run build && node test/render.test.js"
   },
