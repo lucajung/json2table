@@ -7,6 +7,7 @@ class FakeNode {
         this.textContent = textContent;
         this.children = [];
         this.rowSpan = 1;
+        this.id = '';
         this.classNames = [];
         this.classList = {
             add: (className) => {
@@ -40,6 +41,10 @@ function tableRows(table) {
     return table.children[1].children;
 }
 
+function tableHeaderRow(table) {
+    return table.children[0].children[0];
+}
+
 {
     const table = render([]);
     assert.deepStrictEqual(table.children[0].children[0].children, []);
@@ -54,6 +59,45 @@ function tableRows(table) {
 {
     const table = render([{name: 'Ada'}], {tableClass: 'compact striped'});
     assert.deepStrictEqual(table.classNames, ['compact', 'striped']);
+}
+
+{
+    const table = render([{name: 'Ada'}], {
+        tableClass: 'legacy',
+        classNames: {
+            table: 'modern',
+            thead: 'table-head',
+            tbody: 'table-body',
+            headerRow: 'heading',
+            headerCell: 'heading-cell',
+            bodyRow: 'data-row',
+            bodyCell: 'data-cell',
+        },
+        ids: {
+            table: 'people',
+            thead: 'people-head',
+            tbody: 'people-body',
+            headerRow: 'people-heading',
+            headerCell: (key, columnIndex) => `heading-${columnIndex}-${key}`,
+            bodyRow: rowIndex => `row-${rowIndex}`,
+            bodyCell: (_value, rowIndex, columnIndex, key) => `cell-${rowIndex}-${columnIndex}-${key}`,
+        },
+    });
+
+    assert.deepStrictEqual(table.classNames, ['legacy', 'modern']);
+    assert.strictEqual(table.id, 'people');
+    assert.deepStrictEqual(table.children[0].classNames, ['table-head']);
+    assert.strictEqual(table.children[0].id, 'people-head');
+    assert.deepStrictEqual(table.children[1].classNames, ['table-body']);
+    assert.strictEqual(table.children[1].id, 'people-body');
+    assert.deepStrictEqual(tableHeaderRow(table).classNames, ['heading']);
+    assert.strictEqual(tableHeaderRow(table).id, 'people-heading');
+    assert.deepStrictEqual(tableHeaderRow(table).children[0].classNames, ['heading-cell']);
+    assert.strictEqual(tableHeaderRow(table).children[0].id, 'heading-0-name');
+    assert.deepStrictEqual(tableRows(table)[0].classNames, ['data-row']);
+    assert.strictEqual(tableRows(table)[0].id, 'row-0');
+    assert.deepStrictEqual(tableRows(table)[0].children[0].classNames, ['data-cell']);
+    assert.strictEqual(tableRows(table)[0].children[0].id, 'cell-0-0-name');
 }
 
 {
